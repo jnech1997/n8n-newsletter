@@ -1,0 +1,358 @@
+{
+  "name": "Morning News Email",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "hour": 7
+            }
+          ]
+        }
+      },
+      "name": "7AM Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        208
+      ],
+      "id": "72973911-9f76-4d36-872c-bc77bc40ea54"
+    },
+    {
+      "parameters": {
+        "url": "http://feeds.foxnews.com/foxnews/latest?format=xml",
+        "options": {
+          "ignoreSSL": true
+        }
+      },
+      "name": "Fox RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "7407b24e-660c-4d2b-bf00-8d53de5a84ab",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "http://feeds.bbci.co.uk/news/world/rss.xml",
+        "options": {
+          "ignoreSSL": true
+        }
+      },
+      "name": "BBC RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "id": "ece1dc0f-05fd-46b9-83de-44261ec326cb",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "source",
+              "value": "Fox News"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Tag Fox",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        208,
+        208
+      ],
+      "id": "d42d4223-cffa-49c3-9e6f-444c7fbbc8a5"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "source",
+              "value": "BBC News"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Tag BBC",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        208,
+        400
+      ],
+      "id": "223f5adf-6bf7-4f8d-a78c-c83448645fcd"
+    },
+    {
+      "parameters": {
+        "functionCode": "const itemsIn = items;\n\n// Group by source\nconst bySource = {};\nfor (const it of itemsIn) {\n  const j = it.json;\n  const src = j.source || 'News';\n  if (!bySource[src]) bySource[src] = [];\n  bySource[src].push(j);\n}\n\n// Base email container styling\nlet html = `\n<div style=\"max-width:720px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;background:#ffffff;padding:20px;line-height:1.6;\">\n  <h1 style=\"text-align:center;margin-bottom:10px;\">🗞️ Morning News Briefing</h1>\n  <p style=\"text-align:center;color:#555;margin-top:0;\">\n    Your daily headlines from Fox, BBC, and NPR\n  </p>\n  <hr style=\"margin:24px 0;\">\n`;\n\n// Build each source section\nfor (const [source, list] of Object.entries(bySource)) {\n  html += `\n  <section style=\"margin-bottom:36px;\">\n    <h2 style=\"border-left:5px solid #111;padding-left:10px;margin-bottom:12px;\">\n      ${source}\n    </h2>\n    <ul style=\"padding-left:18px;margin:0;\">\n  `;\n\n  for (const a of list) {\n    const title = a.title || 'Untitled';\n    const link = a.link || '#';\n    const date = a.isoDate || a.pubDate;\n    const readableDate = date ? new Date(date).toLocaleString() : '';\n\n    html += `\n      <li style=\"margin-bottom:12px;\">\n        <a href=\"${link}\" style=\"font-size:15px;font-weight:600;color:#1a0dab;text-decoration:none;\">\n          ${title}\n        </a>\n        <div style=\"font-size:12px;color:#777;margin-top:2px;\">\n          ${readableDate}\n        </div>\n      </li>\n    `;\n  }\n\n  html += `\n    </ul>\n  </section>\n  `;\n}\n\nhtml += `\n  <hr style=\"margin-top:40px;\">\n  <p style=\"text-align:center;font-size:12px;color:#888;\">\n    Generated automatically by your n8n News Bot · ${new Date().toLocaleDateString()}\n  </p>\n</div>\n`;\n\nreturn [\n  {\n    json: {\n      htmlBody: html\n    }\n  }\n];"
+      },
+      "name": "Build Email",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        976,
+        224
+      ],
+      "id": "13ca2d10-3dd2-4e3c-b244-56bd5ff02d65"
+    },
+    {
+      "parameters": {
+        "fromEmail": "",
+        "toEmail": "",
+        "subject": "Morning News Briefing",
+        "emailFormat": "html",
+        "html": "={{$json[\"htmlBody\"]}}",
+        "options": {}
+      },
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        224
+      ],
+      "id": "344c9494-8a8a-4875-bcf9-15362bf3235d",
+      "webhookId": "55dd8844-cffa-40be-924c-6611620cb728",
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        432,
+        128
+      ],
+      "id": "28717302-9ba6-49fa-8d04-8cc0e1ab2913",
+      "name": "Merge"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        624,
+        224
+      ],
+      "id": "038b060c-a272-4dac-a08b-ee1185805b56",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cap to 10 items per source after merge (safety net)\nconst bySource = {};\nfor (const it of items) {\n  const s = it.json.source || 'Unknown';\n  if (!bySource[s]) bySource[s] = [];\n  bySource[s].push(it);\n}\n\n// Sort each source newest → oldest and keep 10\nlet capped = [];\nfor (const [src, list] of Object.entries(bySource)) {\n  list.sort((a, b) => {\n    const da = new Date(a.json.isoDate || a.json.pubDate || 0);\n    const db = new Date(b.json.isoDate || b.json.pubDate || 0);\n    return db - da;\n  });\n  capped = capped.concat(list.slice(0, 10));\n}\n\n// Optional: final overall sort (keeps sections clean either way)\ncapped.sort((a, b) => {\n  const da = new Date(a.json.isoDate || a.json.pubDate || 0);\n  const db = new Date(b.json.isoDate || b.json.pubDate || 0);\n  return db - da;\n});\n\nreturn capped;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        224
+      ],
+      "id": "cb8bff05-3788-4f7d-97f2-9deb09546fa2",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.npr.org/1001/rss.xml",
+        "options": {
+          "ignoreSSL": true
+        }
+      },
+      "name": "NPR RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d564ef61-11c5-4813-9218-c06113e02da7",
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "source",
+              "value": "NPR"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Tag NPR",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "089d06f9-cf40-42cc-8b54-eca342662ec3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "7AM Trigger": {
+      "main": [
+        [
+          {
+            "node": "NPR RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fox RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "BBC RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fox RSS": {
+      "main": [
+        [
+          {
+            "node": "Tag Fox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BBC RSS": {
+      "main": [
+        [
+          {
+            "node": "Tag BBC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Fox": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Tag BBC": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Build Email": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NPR RSS": {
+      "main": [
+        [
+          {
+            "node": "Tag NPR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag NPR": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5803e0f9-ebf7-40f9-ae79-6412d35b5143",
+  "meta": {
+    "templateId": "self-building-ai-agent",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0a04b44f49e356a009c1c3fdb29a8a7b74dcdb183db374217acaa7f19815e9f4"
+  },
+  "id": "wiVuBYuccadixppX",
+  "tags": []
+}
