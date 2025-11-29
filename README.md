@@ -1,4 +1,4 @@
-# n8n Daily News Briefing Workflow
+# Daily News Briefing Workflow
 
 This repository contains the JSON for an n8n workflow that automatically fetches the latest news from multiple RSS feeds, formats it into a clean HTML email, and sends it out as a daily morning briefing.
 
